@@ -7,27 +7,8 @@
 
 #include "Playerbots.h"
 
-class GenericRogueNonCombatStrategyActionNodeFactory : public NamedObjectFactory<ActionNode>
-{
-public:
-    GenericRogueNonCombatStrategyActionNodeFactory()
-    {
-        creators["use deadly poison on off hand"] = &use_deadly_poison_on_off_hand;
-    }
-
-private:
-    static ActionNode* use_deadly_poison_on_off_hand([[maybe_unused]] PlayerbotAI* botAI)
-    {
-        return new ActionNode("use deadly poison on off hand",
-                              /*P*/ {},
-                              /*A*/ { NextAction("use instant poison on off hand") },
-                              /*C*/ {});
-    }
-};
-
 GenericRogueNonCombatStrategy::GenericRogueNonCombatStrategy(PlayerbotAI* botAI) : NonCombatStrategy(botAI)
 {
-    actionNodeFactories.Add(new GenericRogueNonCombatStrategyActionNodeFactory());
 }
 
 void GenericRogueNonCombatStrategy::InitTriggers(std::vector<TriggerNode*>& triggers)
@@ -35,16 +16,108 @@ void GenericRogueNonCombatStrategy::InitTriggers(std::vector<TriggerNode*>& trig
     NonCombatStrategy::InitTriggers(triggers);
 
     triggers.push_back(new TriggerNode("player has flag",
-                                       { NextAction("sprint", ACTION_EMERGENCY + 1) }));
+                                       { NextAction("sprint", 91.0f) }));
     triggers.push_back(new TriggerNode("enemy flagcarrier near",
-                                       { NextAction("sprint", ACTION_EMERGENCY + 2) }));
-    triggers.push_back(
-        new TriggerNode("main hand weapon no enchant",
-                        { NextAction("use instant poison on main hand", 20.0f) }));
+                                       { NextAction("sprint", 92.0f) }));
 
     triggers.push_back(
-        new TriggerNode("off hand weapon no enchant",
-                        { NextAction("use deadly poison on off hand", 19.0f) }));
+        new TriggerNode(
+            "reach sap command target",
+            { NextAction("reach sap command target", 41.5f) }
+        )
+    );
 
-    triggers.push_back(new TriggerNode("often", { NextAction("unstealth", 30.0f) }));
+    triggers.push_back(
+        new TriggerNode(
+            "distract",
+            { NextAction("distract", 41.0f) }
+        )
+    );
+
+    triggers.push_back(
+        new TriggerNode(
+            "sap command",
+            {
+                NextAction("stealth", 42.0f),
+                NextAction("cast sap command", 40.0f)
+            }
+        )
+    );
 }
+
+// --- MH poison strategies ---
+
+void InstantPoisonMhStrategy::InitTriggers(std::vector<TriggerNode*>& triggers)
+{
+    triggers.push_back(new TriggerNode("main hand needs instant poison",
+                                       { NextAction("use instant poison on main hand", 20.0f) }));
+}
+
+void DeadlyPoisonMhStrategy::InitTriggers(std::vector<TriggerNode*>& triggers)
+{
+    triggers.push_back(new TriggerNode("main hand needs deadly poison",
+                                       { NextAction("use deadly poison on main hand", 20.0f) }));
+}
+
+void WoundPoisonMhStrategy::InitTriggers(std::vector<TriggerNode*>& triggers)
+{
+    triggers.push_back(new TriggerNode("main hand needs wound poison",
+                                       { NextAction("use wound poison on main hand", 20.0f) }));
+}
+
+void CripplingPoisonMhStrategy::InitTriggers(std::vector<TriggerNode*>& triggers)
+{
+    triggers.push_back(new TriggerNode("main hand needs crippling poison",
+                                       { NextAction("use crippling poison on main hand", 20.0f) }));
+}
+
+void MindNumbingPoisonMhStrategy::InitTriggers(std::vector<TriggerNode*>& triggers)
+{
+    triggers.push_back(new TriggerNode("main hand needs mind numbing poison",
+                                       { NextAction("use mind-numbing poison on main hand", 20.0f) }));
+}
+
+void AnestheticPoisonMhStrategy::InitTriggers(std::vector<TriggerNode*>& triggers)
+{
+    triggers.push_back(new TriggerNode("main hand needs anesthetic poison",
+                                       { NextAction("use anesthetic poison on main hand", 20.0f) }));
+}
+
+// --- OH poison strategies ---
+
+void InstantPoisonOhStrategy::InitTriggers(std::vector<TriggerNode*>& triggers)
+{
+    triggers.push_back(new TriggerNode("off hand needs instant poison",
+                                       { NextAction("use instant poison on off hand", 19.0f) }));
+}
+
+void DeadlyPoisonOhStrategy::InitTriggers(std::vector<TriggerNode*>& triggers)
+{
+    triggers.push_back(new TriggerNode("off hand needs deadly poison",
+                                       { NextAction("use deadly poison on off hand", 19.0f) }));
+}
+
+void WoundPoisonOhStrategy::InitTriggers(std::vector<TriggerNode*>& triggers)
+{
+    triggers.push_back(new TriggerNode("off hand needs wound poison",
+                                       { NextAction("use wound poison on off hand", 19.0f) }));
+}
+
+void CripplingPoisonOhStrategy::InitTriggers(std::vector<TriggerNode*>& triggers)
+{
+    triggers.push_back(new TriggerNode("off hand needs crippling poison",
+                                       { NextAction("use crippling poison on off hand", 19.0f) }));
+}
+
+void MindNumbingPoisonOhStrategy::InitTriggers(std::vector<TriggerNode*>& triggers)
+{
+    triggers.push_back(new TriggerNode("off hand needs mind numbing poison",
+                                       { NextAction("use mind-numbing poison on off hand", 19.0f) }));
+}
+
+void AnestheticPoisonOhStrategy::InitTriggers(std::vector<TriggerNode*>& triggers)
+{
+    triggers.push_back(new TriggerNode("off hand needs anesthetic poison",
+                                       { NextAction("use anesthetic poison on off hand", 19.0f) }));
+}
+

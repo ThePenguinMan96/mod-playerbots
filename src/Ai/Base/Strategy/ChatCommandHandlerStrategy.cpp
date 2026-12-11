@@ -46,6 +46,7 @@ void ChatCommandHandlerStrategy::InitTriggers(std::vector<TriggerNode*>& trigger
     triggers.push_back(new TriggerNode("b", { NextAction("buy", relevance) }));
     triggers.push_back(new TriggerNode("r", { NextAction("reward", relevance) }));
     triggers.push_back(new TriggerNode("attack", { NextAction("attack my target", relevance) }));
+    triggers.push_back(new TriggerNode("sap", { NextAction("sap my target", relevance) }));
     triggers.push_back(new TriggerNode("accept", { NextAction("accept quest", relevance) }));
     triggers.push_back(new TriggerNode("follow", { NextAction("follow chat shortcut", relevance) }));
     triggers.push_back(new TriggerNode("stay", { NextAction("stay chat shortcut", relevance) }));

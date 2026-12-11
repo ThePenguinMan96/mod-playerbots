@@ -94,6 +94,9 @@ class CastDistractAction : public CastSpellAction
 {
 public:
     CastDistractAction(PlayerbotAI* botAI) : CastSpellAction(botAI, "distract") {}
+
+    bool Execute(Event event) override;
+    bool isUseful() override;
 };
 
 class CastVanishAction : public CastBuffSpellAction
@@ -108,24 +111,76 @@ class CastBlindAction : public CastDebuffSpellAction
 {
 public:
     CastBlindAction(PlayerbotAI* botAI) : CastDebuffSpellAction(botAI, "blind") {}
+
+    bool isUseful() override
+    {
+        if (botAI->HasAura("stealth", bot))
+            return false;
+        return CastDebuffSpellAction::isUseful();
+    }
+};
+
+class CastBlindOnCcAction : public CastCrowdControlSpellAction
+{
+public:
+    CastBlindOnCcAction(PlayerbotAI* botAI) : CastCrowdControlSpellAction(botAI, "blind") {}
+
+    Value<Unit*>* GetTargetValue() override;
+
+    bool isUseful() override
+    {
+        if (botAI->HasAura("stealth", bot))
+            return false;
+        return CastCrowdControlSpellAction::isUseful();
+    }
+};
+
+class CastGougeOnCcAction : public CastCrowdControlSpellAction
+{
+public:
+    CastGougeOnCcAction(PlayerbotAI* botAI) : CastCrowdControlSpellAction(botAI, "gouge") {}
+
+    Value<Unit*>* GetTargetValue() override;
+
+    bool isUseful() override
+    {
+        if (botAI->HasAura("stealth", bot))
+            return false;
+        return CastCrowdControlSpellAction::isUseful();
+    }
 };
 
 class CastBladeFlurryAction : public CastBuffSpellAction
 {
 public:
     CastBladeFlurryAction(PlayerbotAI* botAI) : CastBuffSpellAction(botAI, "blade flurry") {}
+
+    bool isUseful() override
+    {
+        return botAI->HasAura("slice and dice", bot) && CastBuffSpellAction::isUseful();
+    }
 };
 
 class CastAdrenalineRushAction : public CastBuffSpellAction
 {
 public:
     CastAdrenalineRushAction(PlayerbotAI* botAI) : CastBuffSpellAction(botAI, "adrenaline rush") {}
+
+    bool isUseful() override
+    {
+        return botAI->HasAura("slice and dice", bot) && CastBuffSpellAction::isUseful();
+    }
 };
 
 class CastKillingSpreeAction : public CastMeleeSpellAction
 {
 public:
     CastKillingSpreeAction(PlayerbotAI* botAI) : CastMeleeSpellAction(botAI, "killing spree") {}
+
+    bool isUseful() override
+    {
+        return botAI->HasAura("slice and dice", bot) && CastMeleeSpellAction::isUseful();
+    }
 };
 
 class CastKickOnEnemyHealerAction : public CastSpellOnEnemyHealerAction
@@ -140,7 +195,6 @@ public:
     CastEnvenomAction(PlayerbotAI* ai) : CastMeleeSpellAction(ai, "envenom") {}
 
     bool isUseful() override;
-    bool isPossible() override;
 };
 
 class CastTricksOfTheTradeOnMainTankAction : public BuffOnMainTankAction
@@ -151,31 +205,123 @@ public:
     bool isUseful() override;
 };
 
-class UseDeadlyPoisonAction : public UseItemAction
+class CastTricksOfTheTradeOnDpsAction : public CastBuffSpellAction
 {
 public:
-    UseDeadlyPoisonAction(PlayerbotAI* ai) : UseItemAction(ai, "Deadly Poison") {}
+    CastTricksOfTheTradeOnDpsAction(PlayerbotAI* ai)
+        : CastBuffSpellAction(ai, "tricks of the trade") {}
 
-    bool Execute(Event event) override;
+    std::string const getName() override { return "tricks of the trade on dps"; }
+    Unit* GetTarget() override;
     bool isPossible() override;
 };
 
-class UseInstantPoisonAction : public UseItemAction
+class UseRoguePoisonAction : public UseItemAction
 {
 public:
-    UseInstantPoisonAction(PlayerbotAI* ai) : UseItemAction(ai, "Instant Poison") {}
+    UseRoguePoisonAction(PlayerbotAI* ai, std::string const& name,
+                         std::string const& poisonBase, uint8 slot)
+        : UseItemAction(ai, name), _poisonBase(poisonBase), _slot(slot) {}
 
     bool Execute(Event event) override;
     bool isPossible() override;
+
+private:
+    std::vector<Item*> FindPoison();
+    std::string _poisonBase;
+    uint8 _slot;
 };
 
-class UseInstantPoisonOffHandAction : public UseItemAction
+class UseInstantPoisonAction : public UseRoguePoisonAction
 {
 public:
-    UseInstantPoisonOffHandAction(PlayerbotAI* ai) : UseItemAction(ai, "Instant Poison Off Hand") {}
+    UseInstantPoisonAction(PlayerbotAI* ai)
+        : UseRoguePoisonAction(ai, "use instant poison on main hand", "Instant Poison", EQUIPMENT_SLOT_MAINHAND) {}
+};
 
-    bool Execute(Event event) override;
-    bool isPossible() override;
+class UseDeadlyPoisonAction : public UseRoguePoisonAction
+{
+public:
+    UseDeadlyPoisonAction(PlayerbotAI* ai)
+        : UseRoguePoisonAction(ai, "use deadly poison on off hand", "Deadly Poison", EQUIPMENT_SLOT_OFFHAND) {}
+};
+
+class UseInstantPoisonOffHandAction : public UseRoguePoisonAction
+{
+public:
+    UseInstantPoisonOffHandAction(PlayerbotAI* ai)
+        : UseRoguePoisonAction(ai, "use instant poison on off hand", "Instant Poison", EQUIPMENT_SLOT_OFFHAND) {}
+};
+
+class UseDeadlyPoisonMhAction : public UseRoguePoisonAction
+{
+public:
+    UseDeadlyPoisonMhAction(PlayerbotAI* ai)
+        : UseRoguePoisonAction(ai, "use deadly poison on main hand", "Deadly Poison", EQUIPMENT_SLOT_MAINHAND) {}
+};
+
+class UseWoundPoisonMhAction : public UseRoguePoisonAction
+{
+public:
+    UseWoundPoisonMhAction(PlayerbotAI* ai)
+        : UseRoguePoisonAction(ai, "use wound poison on main hand", "Wound Poison", EQUIPMENT_SLOT_MAINHAND) {}
+};
+
+class UseCripplingPoisonMhAction : public UseRoguePoisonAction
+{
+public:
+    UseCripplingPoisonMhAction(PlayerbotAI* ai)
+        : UseRoguePoisonAction(ai, "use crippling poison on main hand", "Crippling Poison", EQUIPMENT_SLOT_MAINHAND) {}
+};
+
+class UseMindNumbingPoisonMhAction : public UseRoguePoisonAction
+{
+public:
+    UseMindNumbingPoisonMhAction(PlayerbotAI* ai)
+        : UseRoguePoisonAction(ai, "use mind-numbing poison on main hand", "Mind-Numbing Poison", EQUIPMENT_SLOT_MAINHAND) {}
+};
+
+class UseAnestheticPoisonMhAction : public UseRoguePoisonAction
+{
+public:
+    UseAnestheticPoisonMhAction(PlayerbotAI* ai)
+        : UseRoguePoisonAction(ai, "use anesthetic poison on main hand", "Anesthetic Poison", EQUIPMENT_SLOT_MAINHAND) {}
+};
+
+class UseWoundPoisonOhAction : public UseRoguePoisonAction
+{
+public:
+    UseWoundPoisonOhAction(PlayerbotAI* ai)
+        : UseRoguePoisonAction(ai, "use wound poison on off hand", "Wound Poison", EQUIPMENT_SLOT_OFFHAND) {}
+};
+
+class UseCripplingPoisonOhAction : public UseRoguePoisonAction
+{
+public:
+    UseCripplingPoisonOhAction(PlayerbotAI* ai)
+        : UseRoguePoisonAction(ai, "use crippling poison on off hand", "Crippling Poison", EQUIPMENT_SLOT_OFFHAND) {}
+};
+
+class UseMindNumbingPoisonOhAction : public UseRoguePoisonAction
+{
+public:
+    UseMindNumbingPoisonOhAction(PlayerbotAI* ai)
+        : UseRoguePoisonAction(ai, "use mind-numbing poison on off hand", "Mind-Numbing Poison", EQUIPMENT_SLOT_OFFHAND) {}
+};
+
+class UseAnestheticPoisonOhAction : public UseRoguePoisonAction
+{
+public:
+    UseAnestheticPoisonOhAction(PlayerbotAI* ai)
+        : UseRoguePoisonAction(ai, "use anesthetic poison on off hand", "Anesthetic Poison", EQUIPMENT_SLOT_OFFHAND) {}
+};
+
+class UseThistleTeaAction : public UseItemAction
+{
+public:
+    UseThistleTeaAction(PlayerbotAI* botAI) : UseItemAction(botAI, "thistle tea") {}
+
+    bool isUseful() override;
 };
 
 class FanOfKnivesAction : public CastMeleeSpellAction

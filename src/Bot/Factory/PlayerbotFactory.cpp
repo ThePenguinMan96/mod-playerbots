@@ -1102,6 +1102,37 @@ void PlayerbotFactory::InitConsumables()
                 items.push_back({itemId, 20});
                 break;
             }
+            std::vector<uint32> wound_poisons = {
+                WOUND_POISON_VII, WOUND_POISON_VI, WOUND_POISON_V, WOUND_POISON_IV,
+                WOUND_POISON_III, WOUND_POISON_II, WOUND_POISON };
+            for (uint32 itemId : wound_poisons)
+            {
+                ItemTemplate const* proto = sObjectMgr->GetItemTemplate(itemId);
+                if (proto->RequiredLevel > level)
+                    continue;
+                items.push_back({itemId, 20});
+                break;
+            }
+            std::vector<uint32> anesthetic_poisons = { ANESTHETIC_POISON_II, ANESTHETIC_POISON };
+            for (uint32 itemId : anesthetic_poisons)
+            {
+                ItemTemplate const* proto = sObjectMgr->GetItemTemplate(itemId);
+                if (proto->RequiredLevel > level)
+                    continue;
+                items.push_back({itemId, 20});
+                break;
+            }
+            {
+                ItemTemplate const* proto = sObjectMgr->GetItemTemplate(CRIPPLING_POISON);
+                if (proto && proto->RequiredLevel <= level)
+                    items.push_back({CRIPPLING_POISON, 20});
+            }
+            {
+                ItemTemplate const* proto = sObjectMgr->GetItemTemplate(MIND_NUMBING_POISON);
+                if (proto && proto->RequiredLevel <= level)
+                    items.push_back({MIND_NUMBING_POISON, 20});
+            }
+            items.push_back({THISTLE_TEA, 40});
             break;
         }
         default:
@@ -4135,7 +4166,11 @@ void PlayerbotFactory::CleanupConsumables() // remove old consumables as part of
         INSTANT_POISON_IX, INSTANT_POISON_VIII, INSTANT_POISON_VII, INSTANT_POISON_VI, INSTANT_POISON_V,
         INSTANT_POISON_IV, INSTANT_POISON_III, INSTANT_POISON_II, INSTANT_POISON,
         DEADLY_POISON_IX, DEADLY_POISON_VIII, DEADLY_POISON_VII, DEADLY_POISON_VI, DEADLY_POISON_V,
-        DEADLY_POISON_IV, DEADLY_POISON_III, DEADLY_POISON_II, DEADLY_POISON
+        DEADLY_POISON_IV, DEADLY_POISON_III, DEADLY_POISON_II, DEADLY_POISON,
+        WOUND_POISON_VII, WOUND_POISON_VI, WOUND_POISON_V, WOUND_POISON_IV,
+        WOUND_POISON_III, WOUND_POISON_II, WOUND_POISON,
+        CRIPPLING_POISON, MIND_NUMBING_POISON,
+        ANESTHETIC_POISON_II, ANESTHETIC_POISON
     };
 
     for (Item* item : items)

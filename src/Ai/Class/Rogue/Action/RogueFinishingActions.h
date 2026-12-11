@@ -16,6 +16,12 @@ public:
     CastEviscerateAction(PlayerbotAI* botAI) : CastMeleeSpellAction(botAI, "eviscerate") {}
 };
 
+class CastEviscerateExecuteAction : public CastMeleeSpellAction
+{
+public:
+    CastEviscerateExecuteAction(PlayerbotAI* botAI) : CastMeleeSpellAction(botAI, "eviscerate") {}
+};
+
 class CastSliceAndDiceAction : public CastMeleeSpellAction
 {
 public:
@@ -26,12 +32,36 @@ class CastExposeArmorAction : public CastDebuffSpellAction
 {
 public:
     CastExposeArmorAction(PlayerbotAI* botAI) : CastDebuffSpellAction(botAI, "expose armor", false, 25.0f) {}
+
+    bool isUseful() override
+    {
+        return !botAI->HasAura("sunder armor", GetTarget()) && CastDebuffSpellAction::isUseful();
+    }
 };
 
 class CastRuptureAction : public CastDebuffSpellAction
 {
 public:
     CastRuptureAction(PlayerbotAI* botAI) : CastDebuffSpellAction(botAI, "rupture", true, 6.0f) {}
+};
+
+class CastSafeEvisceratAction : public CastMeleeSpellAction
+{
+public:
+    CastSafeEvisceratAction(PlayerbotAI* botAI) : CastMeleeSpellAction(botAI, "eviscerate") {}
+
+    bool isUseful() override
+    {
+        if (!CastMeleeSpellAction::isUseful())
+            return false;
+
+        Aura* snd = botAI->GetAura("slice and dice", bot, false, true);
+        if (!snd || snd->GetDuration() < 8000)
+            return false;
+
+        Aura* rupture = botAI->GetAura("rupture", GetTarget(), false, true);
+        return rupture && rupture->GetDuration() >= 6000;
+    }
 };
 
 class CastKidneyShotAction : public CastMeleeSpellAction

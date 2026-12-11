@@ -36,10 +36,23 @@ public:
     // bool isPossible();
 };
 
-class BladeFuryTrigger : public BoostTrigger
+class BladeFlurryTrigger : public BoostTrigger
 {
 public:
-    BladeFuryTrigger(PlayerbotAI* botAI) : BoostTrigger(botAI, "blade fury") {}
+    BladeFlurryTrigger(PlayerbotAI* botAI) : BoostTrigger(botAI, "blade flurry") {}
+};
+
+class KillingSpreeTrigger : public BoostTrigger
+{
+public:
+    KillingSpreeTrigger(PlayerbotAI* botAI) : BoostTrigger(botAI, "killing spree") {}
+};
+
+class EviscerationExecuteTrigger : public Trigger
+{
+public:
+    EviscerationExecuteTrigger(PlayerbotAI* botAI) : Trigger(botAI, "eviscerate execute") {}
+    bool IsActive() override;
 };
 
 class RuptureTrigger : public DebuffTrigger
@@ -89,12 +102,50 @@ public:
     bool IsActive() override;
 };
 
+class StealthBreakTrigger : public Trigger
+{
+public:
+    StealthBreakTrigger(PlayerbotAI* botAI) : Trigger(botAI, "stealth break") {}
+
+    bool IsActive() override;
+};
+
+class ReachSapTargetTrigger : public Trigger
+{
+public:
+    ReachSapTargetTrigger(PlayerbotAI* botAI) : Trigger(botAI, "reach sap target") {}
+
+    bool IsActive() override;
+};
+
 class SapTrigger : public HasCcTargetTrigger
 {
 public:
     SapTrigger(PlayerbotAI* botAI) : HasCcTargetTrigger(botAI, "sap") {}
 
-    bool IsPossible();
+    bool IsActive() override;
+};
+
+class BlindCcTrigger : public HasCcTargetTrigger
+{
+public:
+    BlindCcTrigger(PlayerbotAI* botAI) : HasCcTargetTrigger(botAI, "blind") {}
+
+    bool IsActive() override;
+};
+
+class GougeCcTrigger : public HasCcTargetTrigger
+{
+public:
+    GougeCcTrigger(PlayerbotAI* botAI) : HasCcTargetTrigger(botAI, "gouge") {}
+
+    bool IsActive() override;
+};
+
+class DismantleTrigger : public DebuffTrigger
+{
+public:
+    DismantleTrigger(PlayerbotAI* botAI) : DebuffTrigger(botAI, "dismantle") {}
 };
 
 class SprintTrigger : public BuffTrigger
@@ -125,5 +176,163 @@ class TricksOfTheTradeOnMainTankTrigger : public BuffOnMainTankTrigger
 public:
     TricksOfTheTradeOnMainTankTrigger(PlayerbotAI* ai) : BuffOnMainTankTrigger(ai, "tricks of the trade", true) {}
 };
+
+class TricksOfTradeDpsTrigger : public Trigger
+{
+public:
+    TricksOfTradeDpsTrigger(PlayerbotAI* ai) : Trigger(ai, "tricks of the trade on dps") {}
+
+    bool IsActive() override;
+};
+
+// --- Weapon needs specific poison triggers ---
+
+class Item;
+
+class WeaponNeedsPoisonTrigger : public Trigger
+{
+public:
+    WeaponNeedsPoisonTrigger(PlayerbotAI* ai, std::string const& name,
+                              std::string const& poisonBase, uint8 slot)
+        : Trigger(ai, name), _poisonBase(poisonBase), _slot(slot) {}
+
+    bool IsActive() override;
+
+private:
+    std::string _poisonBase;
+    uint8       _slot;
+
+    std::vector<Item*> FindPoison();
+};
+
+// MH poison triggers
+class MainHandNeedsInstantPoisonTrigger : public WeaponNeedsPoisonTrigger {
+public:
+    MainHandNeedsInstantPoisonTrigger(PlayerbotAI* ai)
+        : WeaponNeedsPoisonTrigger(ai, "main hand needs instant poison", "Instant Poison", EQUIPMENT_SLOT_MAINHAND) {}
+};
+
+class MainHandNeedsDeadlyPoisonTrigger : public WeaponNeedsPoisonTrigger {
+public:
+    MainHandNeedsDeadlyPoisonTrigger(PlayerbotAI* ai)
+        : WeaponNeedsPoisonTrigger(ai, "main hand needs deadly poison", "Deadly Poison", EQUIPMENT_SLOT_MAINHAND) {}
+};
+
+class MainHandNeedsWoundPoisonTrigger : public WeaponNeedsPoisonTrigger {
+public:
+    MainHandNeedsWoundPoisonTrigger(PlayerbotAI* ai)
+        : WeaponNeedsPoisonTrigger(ai, "main hand needs wound poison", "Wound Poison", EQUIPMENT_SLOT_MAINHAND) {}
+};
+
+class MainHandNeedsCripplingPoisonTrigger : public WeaponNeedsPoisonTrigger {
+public:
+    MainHandNeedsCripplingPoisonTrigger(PlayerbotAI* ai)
+        : WeaponNeedsPoisonTrigger(ai, "main hand needs crippling poison", "Crippling Poison", EQUIPMENT_SLOT_MAINHAND) {}
+};
+
+class MainHandNeedsMindNumbingPoisonTrigger : public WeaponNeedsPoisonTrigger {
+public:
+    MainHandNeedsMindNumbingPoisonTrigger(PlayerbotAI* ai)
+        : WeaponNeedsPoisonTrigger(ai, "main hand needs mind numbing poison", "Mind-Numbing Poison", EQUIPMENT_SLOT_MAINHAND) {}
+};
+
+class MainHandNeedsAnestheticPoisonTrigger : public WeaponNeedsPoisonTrigger {
+public:
+    MainHandNeedsAnestheticPoisonTrigger(PlayerbotAI* ai)
+        : WeaponNeedsPoisonTrigger(ai, "main hand needs anesthetic poison", "Anesthetic Poison", EQUIPMENT_SLOT_MAINHAND) {}
+};
+
+// OH poison triggers
+class OffHandNeedsInstantPoisonTrigger : public WeaponNeedsPoisonTrigger {
+public:
+    OffHandNeedsInstantPoisonTrigger(PlayerbotAI* ai)
+        : WeaponNeedsPoisonTrigger(ai, "off hand needs instant poison", "Instant Poison", EQUIPMENT_SLOT_OFFHAND) {}
+};
+
+class OffHandNeedsDeadlyPoisonTrigger : public WeaponNeedsPoisonTrigger {
+public:
+    OffHandNeedsDeadlyPoisonTrigger(PlayerbotAI* ai)
+        : WeaponNeedsPoisonTrigger(ai, "off hand needs deadly poison", "Deadly Poison", EQUIPMENT_SLOT_OFFHAND) {}
+};
+
+class OffHandNeedsWoundPoisonTrigger : public WeaponNeedsPoisonTrigger {
+public:
+    OffHandNeedsWoundPoisonTrigger(PlayerbotAI* ai)
+        : WeaponNeedsPoisonTrigger(ai, "off hand needs wound poison", "Wound Poison", EQUIPMENT_SLOT_OFFHAND) {}
+};
+
+class OffHandNeedsCripplingPoisonTrigger : public WeaponNeedsPoisonTrigger {
+public:
+    OffHandNeedsCripplingPoisonTrigger(PlayerbotAI* ai)
+        : WeaponNeedsPoisonTrigger(ai, "off hand needs crippling poison", "Crippling Poison", EQUIPMENT_SLOT_OFFHAND) {}
+};
+
+class OffHandNeedsMindNumbingPoisonTrigger : public WeaponNeedsPoisonTrigger {
+public:
+    OffHandNeedsMindNumbingPoisonTrigger(PlayerbotAI* ai)
+        : WeaponNeedsPoisonTrigger(ai, "off hand needs mind numbing poison", "Mind-Numbing Poison", EQUIPMENT_SLOT_OFFHAND) {}
+};
+
+class OffHandNeedsAnestheticPoisonTrigger : public WeaponNeedsPoisonTrigger {
+public:
+    OffHandNeedsAnestheticPoisonTrigger(PlayerbotAI* ai)
+        : WeaponNeedsPoisonTrigger(ai, "off hand needs anesthetic poison", "Anesthetic Poison", EQUIPMENT_SLOT_OFFHAND) {}
+};
+
+class ThistleTeaTrigger : public Trigger
+{
+public:
+    ThistleTeaTrigger(PlayerbotAI* botAI) : Trigger(botAI, "thistle tea") {}
+
+    bool IsActive() override;
+};
+
+class DistractTrigger : public Trigger
+{
+public:
+    DistractTrigger(PlayerbotAI* botAI) : Trigger(botAI, "distract") {}
+
+    bool IsActive() override;
+};
+
+class PremeditationTrigger : public SpellNoCooldownTrigger
+{
+public:
+    PremeditationTrigger(PlayerbotAI* botAI) : SpellNoCooldownTrigger(botAI, "premeditation") {}
+
+    bool IsActive() override;
+};
+
+class ShadowstepTrigger : public Trigger
+{
+public:
+    ShadowstepTrigger(PlayerbotAI* botAI) : Trigger(botAI, "shadowstep") {}
+
+    bool IsActive() override;
+};
+
+class ReachSapCommandTargetTrigger : public Trigger
+{
+public:
+    ReachSapCommandTargetTrigger(PlayerbotAI* botAI) : Trigger(botAI, "reach sap command target") {}
+
+    bool IsActive() override;
+};
+
+class SapCommandTrigger : public Trigger
+{
+public:
+    SapCommandTrigger(PlayerbotAI* botAI) : Trigger(botAI, "sap command") {}
+
+    bool IsActive() override;
+};
+
+class MissingBleedAndHFBTrigger : public Trigger
+{
+public:
+    MissingBleedAndHFBTrigger(PlayerbotAI* botAI) : Trigger(botAI, "missing bleed and hfb") {}
+    bool IsActive() override;
+};
+
 
 #endif

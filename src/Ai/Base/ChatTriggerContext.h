@@ -68,6 +68,7 @@ public:
         creators["autogear bis"] = &ChatTriggerContext::autogear_bis;
         creators["equip upgrade"] = &ChatTriggerContext::equip_upgrade;
         creators["attack"] = &ChatTriggerContext::attack;
+        creators["sap"] = &ChatTriggerContext::sap_command;
         creators["pull"] = &ChatTriggerContext::pull;
         creators["pull back"] = &ChatTriggerContext::pull_back;
         creators["pull rti"] = &ChatTriggerContext::pull_rti;
@@ -214,6 +215,7 @@ private:
     static Trigger* accept(PlayerbotAI* botAI) { return new ChatCommandTrigger(botAI, "accept"); }
     static Trigger* chat(PlayerbotAI* botAI) { return new ChatCommandTrigger(botAI, "chat"); }
     static Trigger* attack(PlayerbotAI* botAI) { return new ChatCommandTrigger(botAI, "attack"); }
+    static Trigger* sap_command(PlayerbotAI* botAI) { return new ChatCommandTrigger(botAI, "sap"); }
     static Trigger* pull(PlayerbotAI* botAI) { return new ChatCommandTrigger(botAI, "pull"); }
     static Trigger* pull_back(PlayerbotAI* botAI) { return new ChatCommandTrigger(botAI, "pull back"); }
     static Trigger* pull_rti(PlayerbotAI* botAI) { return new ChatCommandTrigger(botAI, "pull rti"); }

@@ -5,6 +5,7 @@
 
 #include "RogueActions.h"
 
+#include <cmath>
 #include "Event.h"
 #include "ObjectGuid.h"
 #include "Player.h"
@@ -16,7 +17,6 @@ namespace
 constexpr uint32 SPELL_WARSONG_FLAG = 23333;
 constexpr uint32 SPELL_SILVERWING_FLAG = 23335;
 constexpr uint32 SPELL_NETHERSTORM_FLAG = 34976;
-constexpr uint32 SPELL_MASTER_POISONER_RANK_3 = 58410;
 }
 
 bool CastStealthAction::isUseful()
@@ -37,22 +37,13 @@ bool CastStealthAction::isPossible()
 bool UnstealthAction::Execute(Event /*event*/)
 {
     botAI->RemoveAura("stealth");
-    // botAI->ChangeStrategy("+dps,-stealthed", BOT_STATE_COMBAT);
+    // botAI->ChangeStrategy("-stealth", BOT_STATE_COMBAT);
 
     return true;
 }
 
 bool CheckStealthAction::Execute(Event /*event*/)
 {
-    if (botAI->HasAura("stealth", bot))
-    {
-        botAI->ChangeStrategy("-dps,+stealthed", BOT_STATE_COMBAT);
-    }
-    else
-    {
-        botAI->ChangeStrategy("+dps,-stealthed", BOT_STATE_COMBAT);
-    }
-
     return true;
 }
 
@@ -65,13 +56,14 @@ bool CastVanishAction::isUseful()
 
 bool CastEnvenomAction::isUseful()
 {
-    return AI_VALUE2(uint8, "energy", "self target") >= 35;
-}
+    if (botAI->GetAura("envenom", bot))
+        return false;
 
-bool CastEnvenomAction::isPossible()
-{
-    // alternate to eviscerate if talents unlearned
-    return bot->HasAura(SPELL_MASTER_POISONER_RANK_3);
+    Aura* snd = botAI->GetAura("slice and dice", bot);
+    if (snd && snd->GetDuration() < 2000)
+        return true;
+
+    return AI_VALUE2(uint8, "energy", "self target") >= 80;
 }
 
 bool CastTricksOfTheTradeOnMainTankAction::isUseful()
@@ -79,120 +71,91 @@ bool CastTricksOfTheTradeOnMainTankAction::isUseful()
     return CastSpellAction::isUseful() && AI_VALUE2(float, "distance", GetTargetName()) < 20.0f;
 }
 
-bool UseDeadlyPoisonAction::Execute(Event /*event*/)
+Unit* CastTricksOfTheTradeOnDpsAction::GetTarget()
 {
-    std::vector<std::string> poison_suffixs = {" IX", " VIII", " VII", " VI", " V", " IV", " III", " II", ""};
-    std::vector<Item*> items;
-    std::string poison_name;
-    for (std::string& suffix : poison_suffixs)
+    Group* group = bot->GetGroup();
+    if (!group)
+        return nullptr;
+
+    for (GroupReference* ref = group->GetFirstMember(); ref; ref = ref->next())
     {
-        poison_name = "Deadly Poison" + suffix;
-        items = AI_VALUE2(std::vector<Item*>, "inventory items", poison_name);
-        if (!items.empty())
-        {
-            break;
-        }
+        Player* member = ref->GetSource();
+        if (!member || member == bot || !member->IsAlive())
+            continue;
+        if (botAI->IsTank(member) || botAI->IsHeal(member))
+            continue;
+        if (!botAI->HasAura("tricks of the trade", member))
+            return member;
     }
+    return nullptr;
+}
+
+bool CastTricksOfTheTradeOnDpsAction::isPossible()
+{
+    return GetTarget() != nullptr && CastSpellAction::isPossible();
+}
+
+Value<Unit*>* CastBlindOnCcAction::GetTargetValue()
+{
+    return context->GetValue<Unit*>("rti cc target");
+}
+
+Value<Unit*>* CastGougeOnCcAction::GetTargetValue()
+{
+    return context->GetValue<Unit*>("rti cc target");
+}
+
+std::vector<Item*> UseRoguePoisonAction::FindPoison()
+{
+    static std::vector<std::string> const suffixes = {" IX", " VIII", " VII", " VI", " V", " IV", " III", " II", ""};
+    for (std::string const& suffix : suffixes)
+    {
+        std::vector<Item*> items = AI_VALUE2(std::vector<Item*>, "inventory items", _poisonBase + suffix);
+        if (!items.empty())
+            return items;
+    }
+    return {};
+}
+
+bool UseRoguePoisonAction::Execute(Event /*event*/)
+{
+    std::vector<Item*> items = FindPoison();
     if (items.empty())
-    {
         return false;
-    }
-    Item* const itemForSpell = bot->GetItemByPos(INVENTORY_SLOT_BAG_0, EQUIPMENT_SLOT_OFFHAND);
-    return UseItem(*items.begin(), ObjectGuid::Empty, itemForSpell);
-    // return UseItemAuto(*items.begin());
+    Item* const targetWeapon = bot->GetItemByPos(INVENTORY_SLOT_BAG_0, _slot);
+    return UseItem(*items.begin(), ObjectGuid::Empty, targetWeapon);
 }
 
-bool UseDeadlyPoisonAction::isPossible()
+bool UseRoguePoisonAction::isPossible()
 {
-    std::vector<std::string> poison_suffixs = {" IX", " VIII", " VII", " VI", " V", " IV", " III", " II", ""};
-    std::vector<Item*> items;
-    std::string poison_name;
-    for (std::string& suffix : poison_suffixs)
-    {
-        poison_name = "Deadly Poison" + suffix;
-        items = AI_VALUE2(std::vector<Item*>, "inventory items", poison_name);
-        if (!items.empty())
-        {
-            break;
-        }
-    }
-    return !items.empty();
+    return !FindPoison().empty();
 }
 
-bool UseInstantPoisonAction::Execute(Event /*event*/)
+bool UseThistleTeaAction::isUseful()
 {
-    std::vector<std::string> poison_suffixs = {" IX", " VIII", " VII", " VI", " V", " IV", " III", " II", ""};
-    std::vector<Item*> items;
-    std::string poison_name;
-    for (std::string& suffix : poison_suffixs)
-    {
-        poison_name = "Instant Poison" + suffix;
-        items = AI_VALUE2(std::vector<Item*>, "inventory items", poison_name);
-        if (!items.empty())
-        {
-            break;
-        }
-    }
-    if (items.empty())
-    {
+    return AI_VALUE2(bool, "combat", "self target");
+}
+
+bool CastDistractAction::isUseful()
+{
+    return botAI->HasAura("stealth", bot);
+}
+
+bool CastDistractAction::Execute(Event /*event*/)
+{
+    Unit* target = context->GetValue<Unit*>("sap command target")->Get();
+    if (!target)
+        target = context->GetValue<Unit*>("rti cc target")->Get();
+    if (!target)
+        target = AI_VALUE(Unit*, "current target");
+    if (!target)
         return false;
-    }
-    Item* const itemForSpell = bot->GetItemByPos(INVENTORY_SLOT_BAG_0, EQUIPMENT_SLOT_MAINHAND);
-    return UseItem(*items.begin(), ObjectGuid::Empty, itemForSpell);
-}
 
-bool UseInstantPoisonAction::isPossible()
-{
-    std::vector<std::string> poison_suffixs = {" IX", " VIII", " VII", " VI", " V", " IV", " III", " II", ""};
-    std::vector<Item*> items;
-    std::string poison_name;
-    for (std::string& suffix : poison_suffixs)
-    {
-        poison_name = "Instant Poison" + suffix;
-        items = AI_VALUE2(std::vector<Item*>, "inventory items", poison_name);
-        if (!items.empty())
-        {
-            break;
-        }
-    }
-    return !items.empty();
-}
+    float angle = bot->GetAngle(target);
+    float x = target->GetPositionX() + 4.0f * cosf(angle);
+    float y = target->GetPositionY() + 4.0f * sinf(angle);
+    float z = target->GetPositionZ();
 
-bool UseInstantPoisonOffHandAction::Execute(Event /*event*/)
-{
-    std::vector<std::string> poison_suffixs = {" IX", " VIII", " VII", " VI", " V", " IV", " III", " II", ""};
-    std::vector<Item*> items;
-    std::string poison_name;
-    for (std::string& suffix : poison_suffixs)
-    {
-        poison_name = "Instant Poison" + suffix;
-        items = AI_VALUE2(std::vector<Item*>, "inventory items", poison_name);
-        if (!items.empty())
-        {
-            break;
-        }
-    }
-    if (items.empty())
-    {
-        return false;
-    }
-    Item* const itemForSpell = bot->GetItemByPos(INVENTORY_SLOT_BAG_0, EQUIPMENT_SLOT_OFFHAND);
-    return UseItem(*items.begin(), ObjectGuid::Empty, itemForSpell);
-}
-
-bool UseInstantPoisonOffHandAction::isPossible()
-{
-    std::vector<std::string> poison_suffixs = {" IX", " VIII", " VII", " VI", " V", " IV", " III", " II", ""};
-    std::vector<Item*> items;
-    std::string poison_name;
-    for (std::string& suffix : poison_suffixs)
-    {
-        poison_name = "Instant Poison" + suffix;
-        items = AI_VALUE2(std::vector<Item*>, "inventory items", poison_name);
-        if (!items.empty())
-        {
-            break;
-        }
-    }
-    return !items.empty();
+    uint32 spellId = AI_VALUE2(uint32, "spell id", "distract");
+    return botAI->CastSpell(spellId, x, y, z);
 }

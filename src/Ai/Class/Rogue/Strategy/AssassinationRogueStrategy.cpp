@@ -1,3 +1,7 @@
+/*
+ * Copyright (C) 2016+ AzerothCore <www.azerothcore.org>, released under GNU AGPL v3 license, you may redistribute it
+ * and/or modify it under version 3 of the License, or (at your option), any later version.
+ */
 
 #include "AssassinationRogueStrategy.h"
 
@@ -8,22 +12,45 @@ class AssassinationRogueStrategyActionNodeFactory : public NamedObjectFactory<Ac
 public:
     AssassinationRogueStrategyActionNodeFactory()
     {
-        creators["mutilate"] = &mutilate;
-        creators["envenom"] = &envenom;
-        creators["backstab"] = &backstab;
-        creators["rupture"] = &rupture;
+        creators["garrote"]         = &garrote;
+        creators["mutilate"]        = &mutilate;
+        creators["sinister strike"] = &sinister_strike;
+        creators["envenom"]         = &envenom;
     }
 
 private:
-    static ActionNode* mutilate([[maybe_unused]] PlayerbotAI* botAI)
+    // Garrote requires stealth + behind; falls back to backstab
+    static ActionNode* garrote([[maybe_unused]] PlayerbotAI* botAI)
     {
         return new ActionNode(
-            "mutilate",
+            "garrote",
             /*P*/ {},
             /*A*/ { NextAction("backstab") },
             /*C*/ {}
         );
     }
+
+    // Mutilate: front-facing builder; falls back to sinister strike
+    static ActionNode* mutilate([[maybe_unused]] PlayerbotAI* botAI)
+    {
+        return new ActionNode(
+            "mutilate",
+            /*P*/ {},
+            /*A*/ { NextAction("sinister strike") },
+            /*C*/ {}
+        );
+    }
+
+    static ActionNode* sinister_strike([[maybe_unused]] PlayerbotAI* botAI)
+    {
+        return new ActionNode(
+            "sinister strike",
+            /*P*/ {},
+            /*A*/ { NextAction("melee") },
+            /*C*/ {}
+        );
+    }
+
     static ActionNode* envenom([[maybe_unused]] PlayerbotAI* botAI)
     {
         return new ActionNode(
@@ -33,27 +60,9 @@ private:
             /*C*/ {}
         );
     }
-    static ActionNode* backstab([[maybe_unused]] PlayerbotAI* botAI)
-    {
-        return new ActionNode(
-            "backstab",
-            /*P*/ {},
-            /*A*/ { NextAction("sinister strike") },
-            /*C*/ {}
-        );
-    }
-    static ActionNode* rupture([[maybe_unused]] PlayerbotAI* botAI)
-    {
-        return new ActionNode(
-            "rupture",
-            /*P*/ {},
-            /*A*/ { NextAction("eviscerate") },
-            /*C*/ {}
-        );
-    }
 };
 
-AssassinationRogueStrategy::AssassinationRogueStrategy(PlayerbotAI* ai) : MeleeCombatStrategy(ai)
+AssassinationRogueStrategy::AssassinationRogueStrategy(PlayerbotAI* botAI) : GenericRogueStrategy(botAI)
 {
     actionNodeFactories.Add(new AssassinationRogueStrategyActionNodeFactory());
 }
@@ -61,48 +70,41 @@ AssassinationRogueStrategy::AssassinationRogueStrategy(PlayerbotAI* ai) : MeleeC
 std::vector<NextAction> AssassinationRogueStrategy::getDefaultActions()
 {
     return {
-        NextAction("melee", ACTION_DEFAULT)
+        NextAction("melee", 5.0f)
     };
 }
 
 void AssassinationRogueStrategy::InitTriggers(std::vector<TriggerNode*>& triggers)
 {
-    MeleeCombatStrategy::InitTriggers(triggers);
-
-    triggers.push_back(
-        new TriggerNode(
-            "high energy available",
-            {
-                NextAction("garrote", ACTION_HIGH + 7),
-                NextAction("ambush", ACTION_HIGH + 6)
-            }
-        )
-    );
-
-    triggers.push_back(
-        new TriggerNode(
-            "high energy available",
-            {
-                NextAction("mutilate", ACTION_NORMAL + 3)
-            }
-        )
-    );
+    GenericRogueStrategy::InitTriggers(triggers);
 
     triggers.push_back(
         new TriggerNode(
             "hunger for blood",
-            {
-                NextAction("hunger for blood", ACTION_HIGH + 6),
-            }
+            { NextAction("hunger for blood", 26.0f) }
         )
     );
 
     triggers.push_back(
         new TriggerNode(
             "slice and dice",
-            {
-                NextAction("slice and dice", ACTION_HIGH + 5),
-            }
+            { NextAction("slice and dice", 25.0f) }
+        )
+    );
+
+    // Finishers
+    triggers.push_back(
+        new TriggerNode(
+            "eviscerate execute",
+            { NextAction("eviscerate execute", 23.0f) }
+        )
+    );
+
+    // Apply Rupture to enable Hunger for Blood when no bleed is on the target
+    triggers.push_back(
+        new TriggerNode(
+            "missing bleed and hfb",
+            { NextAction("rupture", 22.0f) }
         )
     );
 
@@ -110,102 +112,37 @@ void AssassinationRogueStrategy::InitTriggers(std::vector<TriggerNode*>& trigger
         new TriggerNode(
             "combo points 4 available",
             {
-                NextAction("cold blood", ACTION_HIGH + 6),
-                NextAction("envenom", ACTION_HIGH + 5)
+                NextAction("cold blood", 21.0f),
+                NextAction("envenom", 20.5f)
             }
         )
     );
 
+    // Builders — Mutilate: primary builder (60 energy), only fires when energy >= 60
     triggers.push_back(
         new TriggerNode(
-            "target with combo points almost dead",
-            {
-                NextAction("envenom", ACTION_HIGH + 4)
-            }
+            "almost full energy available",
+            { NextAction("mutilate", 5.6f) }
+        )
+    );
+    triggers.push_back(
+        new TriggerNode(
+            "combo points not full and high energy",
+            { NextAction("mutilate", 5.5f) }
         )
     );
 
+    // Sinister Strike: fallback builder (45 energy), fires only when mutilate is unavailable
     triggers.push_back(
         new TriggerNode(
-            "expose armor",
-            {
-                NextAction("expose armor", ACTION_HIGH + 3),
-            }
+            "almost full energy available",
+            { NextAction("sinister strike", 5.4f) }
         )
     );
-
     triggers.push_back(
         new TriggerNode(
-            "medium threat",
-            {
-                NextAction("vanish", ACTION_HIGH),
-            }
-        )
-    );
-
-    triggers.push_back(
-        new TriggerNode(
-            "low health",
-            {
-                NextAction("evasion", ACTION_HIGH + 9),
-                NextAction("feint", ACTION_HIGH + 8)
-            }
-        )
-    );
-
-    triggers.push_back(
-        new TriggerNode(
-            "critical health",
-            {
-                NextAction("cloak of shadows", ACTION_HIGH + 7)
-            }
-        )
-    );
-
-    triggers.push_back(
-        new TriggerNode(
-            "kick",
-            {
-                NextAction("kick", ACTION_INTERRUPT + 2),
-            }
-        )
-    );
-
-    triggers.push_back(
-        new TriggerNode(
-            "kick on enemy healer",
-            {
-                NextAction("kick on enemy healer", ACTION_INTERRUPT + 1),
-            }
-        )
-    );
-
-    triggers.push_back(
-        new TriggerNode(
-            "medium aoe",
-            {
-                NextAction("fan of knives", ACTION_NORMAL + 5),
-            }
-        )
-    );
-
-    triggers.push_back(
-        new TriggerNode(
-            "low tank threat",
-            {
-                NextAction("tricks of the trade on main tank", ACTION_HIGH + 7),
-            }
-        )
-    );
-
-    triggers.push_back(
-        new TriggerNode(
-            "enemy out of melee",
-            {
-                NextAction("stealth", ACTION_HIGH + 3),
-                NextAction("sprint", ACTION_HIGH + 2),
-                NextAction("reach melee", ACTION_HIGH + 1),
-            }
+            "combo points not full and high energy",
+            { NextAction("sinister strike", 5.3f) }
         )
     );
 }

@@ -371,10 +371,14 @@ void AiFactory::AddDefaultCombatStrategies(Player* player, PlayerbotAI* const fa
             engine->addStrategiesNoInit("cc", "dps assist", "aoe", "bdps", nullptr);
             break;
         case CLASS_ROGUE:
-            if (tab == ROGUE_TAB_ASSASSINATION || tab == ROGUE_TAB_SUBTLETY)
-                engine->addStrategiesNoInit("melee", "dps assist", "aoe", nullptr);
-            else // if (tab == ROGUE_TAB_COMBAT)
-                engine->addStrategiesNoInit("dps", "dps assist", "aoe", nullptr);
+            if (tab == ROGUE_TAB_ASSASSINATION)
+                engine->addStrategiesNoInit("assassination", "stealth", nullptr);
+            else if (tab == ROGUE_TAB_COMBAT)
+                engine->addStrategy("combat", false);
+            else // if (tab == ROGUE_TAB_SUBTLETY)
+                engine->addStrategiesNoInit("subtlety", "stealth", "expose armor", nullptr);
+
+            engine->addStrategiesNoInit("cc", "boost", "dps assist", "aoe", nullptr);
             break;
         case CLASS_WARLOCK:
             if (tab == WARLOCK_TAB_AFFLICTION)
@@ -567,6 +571,10 @@ void AiFactory::AddDefaultNonCombatStrategies(Player* player, PlayerbotAI* const
                 nonCombatEngine->addStrategiesNoInit("imp", "firestone", nullptr);
 
             nonCombatEngine->addStrategiesNoInit("dps assist", "ss self", nullptr);
+            break;
+        case CLASS_ROGUE:
+            nonCombatEngine->addStrategiesNoInit("instant mh", "deadly oh", nullptr);
+            nonCombatEngine->addStrategy("dps assist", false);
             break;
         case CLASS_DEATH_KNIGHT:
             if (tab == DEATH_KNIGHT_TAB_BLOOD)
